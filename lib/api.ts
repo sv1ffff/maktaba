@@ -259,7 +259,8 @@ function parseOpds(xml: string): PgBook[] {
     const idm = block.match(/ebooks\/(\d+)/);
     const tm = block.match(/<title>([\s\S]*?)<\/title>/);
     if (!idm || !tm) continue;
-    const am = block.match(/<name>([\s\S]*?)<\/name>/);
+    const am =
+      block.match(/<name>([\s\S]*?)<\/name>/) || block.match(/<content[^>]*type="text"[^>]*>([\s\S]*?)<\/content>/);
     const lm = block.match(/<dc:language>([^<]+)<\/dc:language>/);
     const formats: Record<string, string> = {};
     const re = /<link[^>]*href="([^"]+)"[^>]*type="([^"]+)"/g;
@@ -267,10 +268,14 @@ function parseOpds(xml: string): PgBook[] {
     while ((m = re.exec(block))) {
       const href = m[1];
       const type = m[2];
+      if (href.startsWith('data:')) continue;
       if (type.includes('epub')) formats['application/epub+zip'] = href;
       else if (type.includes('text/plain')) formats['text/plain; charset=utf-8'] = href;
       else if (type.includes('text/html')) formats['text/html; charset=utf-8'] = href;
-      else if (type.startsWith('image/')) formats['image/jpeg'] = href;
+      else if (type === 'image/jpeg' || type === 'image/png') formats['image/jpeg'] = href;
+    }
+    if (!formats['text/plain; charset=utf-8'] && !formats['application/epub+zip']) {
+      formats['text/plain; charset=utf-8'] = `https://www.gutenberg.org/cache/epub/${idm[1]}/pg${idm[1]}.txt`;
     }
     out.push({
       id: Number(idm[1]),
