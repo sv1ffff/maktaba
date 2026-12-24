@@ -35,16 +35,20 @@ export default function SearchView({
     let alive = true;
     setMore(true);
     const l = type === 'ar' ? 'ar' : type === 'en' ? 'en' : qlang || '';
-    fetch(`/api/search?q=${encodeURIComponent(q)}&lang=${l}&page=${page}`)
-      .then((r) => r.json())
-      .then((d) => {
+    (async () => {
+      try {
+        const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&lang=${l}&page=${page}`);
+        const d = (await r.json()) as { results?: Book[]; counts?: Record<string, number> };
         if (!alive) return;
         const list: Book[] = d.results ?? [];
         setCounts(d.counts ?? {});
-        setItems((prev) => (page === 1 || !prev ? list : [...prev, ...list.filter((b) => !prev.some((p) => p.id === b.id))]));
-      })
-      .catch(() => alive && setItems((prev) => prev ?? []))
-      .finally(() => alive && setMore(false));
+        setItems((prev) => (page === 1 || !prev ? list : [...prev, ...list.filter((b) => !prev.some((x) => x.id === b.id))]));
+      } catch {
+        if (alive) setItems((prev) => prev ?? []);
+      } finally {
+        if (alive) setMore(false);
+      }
+    })();
     return () => {
       alive = false;
     };

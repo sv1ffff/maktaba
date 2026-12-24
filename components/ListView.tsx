@@ -17,7 +17,7 @@ export default function ListView({ code }: { code: string }) {
       try {
         const r = await fetch(`/api/lists?code=${encodeURIComponent(code)}`);
         if (!r.ok) throw new Error('bad');
-        setData(await r.json());
+        setData((await r.json()) as { title?: string; items: Book[] });
       } catch {
         setMissing(true);
       }

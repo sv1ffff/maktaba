@@ -23,7 +23,7 @@ export default function SavedView() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ title: 'قايمة قراءة', items: books.map((b) => ({ id: b.id, title: b.title, authors: b.authors, cover: b.cover, source: b.source })) }),
       });
-      const d = await r.json();
+      const d = (await r.json()) as { url?: string; code?: string };
       if (d.url) {
         setLink(d.url);
         try {
