@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   if (!pg && !ia) return Response.json({ error: 'bad id' }, { status: 400 });
 
   const cache = (globalThis as any).caches?.default;
-  const cacheKey = new Request(`https://maktaba.saiff.cyou/api/text?id=${id}&v=7`);
+  const cacheKey = new Request(`https://maktaba.saiff.cyou/api/text?id=${id}&v=8`);
   if (cache) {
     const hit = await cache.match(cacheKey);
     if (hit) return hit;
