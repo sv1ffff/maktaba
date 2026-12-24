@@ -588,7 +588,9 @@ function cleanGutenberg(raw: string): string {
   let t = raw;
   t = t.replace(/\[Illustration:[\s\S]{0,400}?\]/gi, ' ');
   t = t.replace(/\[Illustration\]/gi, ' ');
-  t = t.replace(/\[_?\s*(Copyright|Transcriber|Produced by|E-?text|Note)[\s\S]{0,400}?\]/gi, ' ');
+  t = t.replace(/\[_?\s*(Copyright|Transcriber|Produced by|E-?text|Note)[\s\S]{0,2000}?\]/gi, ' ');
+  t = t.replace(/^[ \t]*(Produced by|E-?text prepared by|Transcriber'?s? note|HTML version|Updated editions)[^\n]*$/gim, '');
+  t = t.replace(/^[ \t]*End of (the )?Project Gutenberg[\s\S]{0,300}$/gim, '');
   t = t.replace(/\[[_\s]*[^\]\n]{0,120}\]/g, (m) => (/_/.test(m) ? ' ' : m));
   t = t.replace(/\^\{([^}]{0,40})\}/g, '$1');
   t = t.replace(/_([^_\n]{1,120})_/g, '$1');
