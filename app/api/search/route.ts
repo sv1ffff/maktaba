@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   const page = Math.max(1, Math.min(6, Number(url.searchParams.get('page') || '1')));
   if (!q) return Response.json({ results: [], counts: {}, q: '' });
 
-  const key = `s:v2:${q.toLowerCase()}:${lang}:${page}`;
+  const key = `s:v3:${q.toLowerCase()}:${lang}:${page}`;
   const hit = await cacheGet<any>(key);
   if (hit) return Response.json(hit, { headers: { 'cache-control': 'public, max-age=300' } });
 
