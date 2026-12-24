@@ -22,9 +22,13 @@ function paginate(text: string, size = 1900): string[] {
   if (buf.length) pages.push(buf.join('\n\n'));
   if (!pages.length) return [text];
   // Skip Gutenberg front matter (title page, publisher, contents) so reading starts in the book.
-  const marker = /(^|\n)\s*(CHAPTER|Chapter|BOOK|PART|الفصل|الباب)\b/;
+  const marker = /(^|\n)[ \t]{0,6}(CHAPTER|Chapter|BOOK|PART|الفصل|الباب)\b/;
   for (let i = 0; i < Math.min(pages.length - 1, 24); i++) {
-    if (marker.test(pages[i])) return pages.slice(i);
+    if (!marker.test(pages[i])) continue;
+    const longest = pages[i]
+      .split(/\n{2,}/)
+      .reduce((m, par) => Math.max(m, par.replace(/\s+/g, ' ').length), 0);
+    if (longest > 300) return pages.slice(i);
   }
   return pages;
 }
