@@ -421,6 +421,20 @@ export async function searchAll(q: string, lang?: string, page = 1, gbKey?: stri
 
 /* --------------------------------- detail ---------------------------------- */
 
+async function olEnrich(title: string, author?: string) {
+  const p = new URLSearchParams({ title, limit: '1', fields: 'key,title,cover_i,first_sentence,subtitle' });
+  if (author) p.set('author', author);
+  const d = await jget<{ docs?: any[] }>(`${OL}/search.json?${p.toString()}`, 8000);
+  const doc = d?.docs?.[0];
+  if (!doc) return null;
+  const first = Array.isArray(doc.first_sentence) ? doc.first_sentence[0] : doc.first_sentence;
+  return {
+    cover: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : undefined,
+    workKey: typeof doc.key === 'string' ? doc.key : undefined,
+    first: typeof first === 'string' ? first : undefined,
+  };
+}
+
 export async function getBook(id: string): Promise<BookDetail | null> {
   const [src, ...rest] = id.split(':');
   const key = rest.join(':');
@@ -497,8 +511,17 @@ export async function getBook(id: string): Promise<BookDetail | null> {
     const b = (await pgOpds(key)) ?? (await pgDetail(key));
     if (!b) return null;
     const book = pgBook(b);
-    const extra = await jget<{ summaries?: string[] }>(`${PG}/books/${key}`);
-    return { book, description: extra?.summaries?.[0] };
+    const extra = await jget<{ summaries?: string[] }>(`${PG}/books/${key}`, 6000);
+    let description = extra?.summaries?.[0];
+    const enrich = await olEnrich(book.title, book.authors[0]);
+    if (enrich?.cover) book.cover = enrich.cover;
+    if (!description && enrich?.workKey) {
+      const work = await olWork(String(enrich.workKey).replace('/works/', ''));
+      const d = typeof work?.description === 'string' ? work.description : work?.description?.value;
+      if (d) description = d;
+    }
+    if (!description && enrich?.first) description = enrich.first;
+    return { book, description };
   }
 
   if (src === 'ia') {

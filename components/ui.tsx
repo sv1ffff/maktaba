@@ -122,11 +122,10 @@ export function Cover({ book, className = '' }: { book: Book; className?: string
         <img src={book.cover} alt={book.title} loading="lazy" onError={() => setBad(true)} />
       ) : (
         <div className="cover-ph">
-          <div>
-            <div className="cover-ph-rule" />
-            <div className="cover-ph-title">{book.title}</div>
-          </div>
+          <div className="cover-ph-rule" />
+          <div className="cover-ph-title">{book.title}</div>
           <div className="cover-ph-author">{book.authors?.[0] ?? ''}</div>
+          <div className="cover-ph-mark">MAKTABA</div>
         </div>
       )}
     </div>
