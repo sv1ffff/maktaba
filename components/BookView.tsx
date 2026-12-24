@@ -122,7 +122,7 @@ export default function BookView({ id }: { id: string }) {
                 <h2 className="h3">{t('description')}</h2>
                 <div className="prose">
                   {data.description.split(/\n{2,}/).slice(0, 8).map((p, i) => (
-                    <p key={i}>{p.replace(/<[^>]+>/g, ' ').slice(0, 1200)}</p>
+                    <p key={i} dir="auto">{p.replace(/<[^>]+>/g, ' ').replace(/\(This is an automatically generated summary\.\)/g, '').slice(0, 1200)}</p>
                   ))}
                 </div>
               </>

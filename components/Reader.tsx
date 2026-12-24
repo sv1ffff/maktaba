@@ -155,7 +155,7 @@ export default function Reader({ id }: { id: string }) {
         <div className="reader-paper">
           <div className="reader-text">
             {pages[page].split(/\n{2,}/).map((p, i) => (
-              <p key={i}>{p}</p>
+              <p key={i} dir="auto">{p}</p>
             ))}
           </div>
           <div className="reader-nav">
