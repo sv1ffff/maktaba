@@ -47,3 +47,20 @@ shrink below its min-content (449 px inside a 354 px column). Fixed with `minmax
 
 Every page above was opened in a real browser session, not just fetched: desktop (1280×720) and mobile
 (390×844) screenshots were captured and inspected for RTL correctness, clipped Arabic and broken covers.
+
+## Reading in the site (no redirects)
+
+| Case | What happens now |
+| --- | --- |
+| Gutenberg (`pg:`) | Our reader: Gutenberg markup stripped (`[Illustration…]`, `[_Copyright…]`, `^{}`, underscores, transcriber/proofreading credits), hard-wrapped lines reflowed into paragraphs (verse blocks keep their line breaks), starts at the title page / first chapter heading. |
+| Internet Archive (`ia:`) | Our reader, fed by the item's OCR text (`*_djvu.txt`); the archive's own viewer is only a fallback when an item has no text. |
+| Open Library with a scan (`ol:`) | The scan's archive id is resolved and its OCR text is read in our reader, same typography and settings. |
+| Google Books (`gb:`) | Google's official embed player inside our reader page (`output=embed`), so the page never leaves maktaba.saiff.cyou. |
+| Metadata-only record | No legal copy exists: no read button, just the source link. |
+
+Verified live: `ia:amusementsinmath16713gut` opens as clean text (1 / 403 pages, no Gutenberg header,
+verse preserved), `pg:1342` opens at the title page and `CHAPTER I` (1 / 298), and both keep the reader's
+font, spacing and theme controls.
+
+Book pages and text now try Gutenberg's OPDS feed first (about a second) instead of waiting on Gutendex's
+timeout, so a cold book page opens quickly even when Gutendex is down.
