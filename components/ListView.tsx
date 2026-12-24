@@ -27,7 +27,7 @@ export default function ListView({ code }: { code: string }) {
           <p>{t('list_from')} · {data?.items?.length ?? 0} {t('results')}</p>
         </div>
         {missing && <div className="empty">{t('list_missing')}</div>}
-        {data && data.items?.length > 0 && (
+        {data && (data.items?.length ?? 0) > 0 && (
           <div className="actions">
             <button
               className="btn btn-primary"

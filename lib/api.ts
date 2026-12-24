@@ -201,7 +201,7 @@ export function pgBook(b: PgBook): Book {
   const epub = f['application/epub+zip'];
   const html = f['text/html; charset=utf-8'];
   const cover = f['image/jpeg'];
-  const formats: Book['formats'] = [];
+  const formats: NonNullable<Book['formats']> = [];
   if (epub) formats.push({ label: 'EPUB', url: epub, kind: 'epub' });
   if (html) formats.push({ label: 'HTML', url: html, kind: 'html' });
   if (f['text/plain; charset=utf-8'] || f['text/plain'])

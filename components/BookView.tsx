@@ -17,7 +17,7 @@ export default function BookView({ id }: { id: string }) {
   useEffect(() => {
     fetch(`/api/book?id=${encodeURIComponent(id)}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('x'))))
-      .then((d) => setData(d))
+      .then((d: BookDetail) => setData(d))
       .catch(() => setErr(true));
   }, [id]);
 
