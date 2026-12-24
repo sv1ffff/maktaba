@@ -19,8 +19,10 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; overflow-x: hidden; }
 body {
+  overflow-x: hidden;
+  max-width: 100%;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--ui);
@@ -98,10 +100,10 @@ button, input { font: inherit; color: inherit; }
   text-transform: uppercase; margin-bottom: 18px;
 }
 .kicker::before { content: ''; width: 28px; height: 1px; background: var(--brass); display: block; }
-.h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(34px, 4.6vw, 58px); line-height: 1.18; margin: 0 0 20px; letter-spacing: -0.01em; }
+.h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(30px, 4.6vw, 58px); line-height: 1.18; margin: 0 0 20px; letter-spacing: -0.01em; }
 .h1 em { font-style: normal; color: var(--green); border-bottom: 3px solid var(--brass-2); }
 .lede { font-size: 15px; color: var(--ink-2); max-width: 46ch; margin: 0 0 30px; line-height: 1.95; }
-.hero-art { position: relative; height: 340px; }
+.hero-art { position: relative; height: 340px; overflow: hidden; }
 .fan { position: absolute; inset: 0; }
 .fan-item { position: absolute; width: 148px; aspect-ratio: 2 / 3; }
 .fan-item:nth-child(1) { top: 26px; inset-inline-start: 6%; transform: rotate(-7deg); }
@@ -109,14 +111,15 @@ button, input { font: inherit; color: inherit; }
 .fan-item:nth-child(3) { top: 40px; inset-inline-start: 54%; transform: rotate(8deg); }
 .fan-item:nth-child(4) { top: 96px; inset-inline-start: 18%; transform: rotate(-3deg); width: 132px; }
 @media (max-width: 960px) {
-  .hero { grid-template-columns: 1fr; gap: 30px; padding: 44px 0 30px; }
+  .wrap { padding: 0 18px; }
+  .hero { grid-template-columns: 1fr; gap: 30px; padding: 40px 0 24px; }
   .hero-art { height: 210px; }
   .fan-item { width: 104px; }
   .fan-item:nth-child(4) { display: none; }
 }
 
 /* -------------------------------- searchbar -------------------------------- */
-.searchbar { display: flex; align-items: center; gap: 0; border-bottom: 2px solid var(--ink); padding-bottom: 6px; max-width: 560px; }
+.searchbar { display: flex; align-items: center; gap: 0; border-bottom: 2px solid var(--ink); padding-bottom: 6px; max-width: 560px; width: 100%; }
 .searchbar svg { flex: 0 0 auto; margin-inline-end: 12px; color: var(--ink-3); }
 .searchbar input {
   flex: 1; border: 0; background: transparent; outline: none;
@@ -124,6 +127,7 @@ button, input { font: inherit; color: inherit; }
 }
 .searchbar input::placeholder { color: var(--ink-3); }
 .searchbar button {
+  flex: 0 0 auto;
   border: 0; background: var(--green); color: #f7f3e8; cursor: pointer;
   padding: 10px 20px; border-radius: 2px; font-size: 13px; letter-spacing: 0.02em;
 }
