@@ -49,9 +49,16 @@ export default function Reader({ id }: { id: string }) {
         if (!r.ok) throw new Error('bad');
         const d = (await r.json()) as BookDetail;
         setDetail(d);
-        if (d.book.id.startsWith('pg:') || d.book.id.startsWith('ia:')) {
+        const iaFromEmbed = d.book.embedUrl?.match(/archive\.org\/embed\/([^/?#]+)/)?.[1];
+        const textId =
+          d.book.id.startsWith('pg:') || d.book.id.startsWith('ia:')
+            ? d.book.id
+            : iaFromEmbed
+              ? `ia:${iaFromEmbed}`
+              : null;
+        if (textId) {
           {
-            const tr = await fetch(`/api/text?id=${encodeURIComponent(d.book.id)}`);
+            const tr = await fetch(`/api/text?id=${encodeURIComponent(textId)}`);
             if (!tr.ok) { setState(d.book.embedUrl ? 'ok' : 'none'); return; }
             const tx = (await tr.json()) as { text: string };
             {
