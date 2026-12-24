@@ -224,44 +224,95 @@ export function pgBook(b: PgBook): Book {
 export async function searchPG(q: string, lang?: string, page = 1): Promise<Book[]> {
   const p = new URLSearchParams({ search: q, page: String(page) });
   if (lang) p.set('languages', lang);
-  const data = await jget<{ results?: PgBook[] }>(`${PG}/books?${p.toString()}`);
-  return (data?.results ?? []).map(pgBook);
+  const data = await jget<{ results?: PgBook[] }>(`${PG}/books?${p.toString()}`, 9000);
+  const gut = (data?.results ?? []).map(pgBook);
+  if (gut.length) return gut;
+  const opds = await searchPgOpds(q, page);
+  if (!lang) return opds;
+  const want = lang === 'ar' ? /^(ar|arabic)$/i : lang === 'en' ? /^(en|english)$/i : new RegExp(lang, 'i');
+  const filtered = opds.filter((b) => (b.languages ?? []).some((l) => want.test(l)));
+  return filtered.length ? filtered : opds;
 }
 
 export async function pgDetail(id: string): Promise<PgBook | null> {
   return jget<PgBook>(`${PG}/books/${id}`, 15000);
 }
 
-/** Gutenberg's own OPDS record — used when Gutendex is slow or down. */
+/** Gutenberg's own OPDS records — used when Gutendex is slow or down. */
+function decodeXml(t: string): string {
+  return t
+    .replace(/&#x([0-9a-f]+);/gi, (_m, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_m, d) => String.fromCodePoint(Number(d)))
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function parseOpds(xml: string): PgBook[] {
+  const out: PgBook[] = [];
+  for (const raw of xml.split('<entry>').slice(1)) {
+    const block = raw.split('</entry>')[0];
+    const idm = block.match(/ebooks\/(\d+)/);
+    const tm = block.match(/<title>([\s\S]*?)<\/title>/);
+    if (!idm || !tm) continue;
+    const am = block.match(/<name>([\s\S]*?)<\/name>/);
+    const lm = block.match(/<dc:language>([^<]+)<\/dc:language>/);
+    const formats: Record<string, string> = {};
+    const re = /<link[^>]*href="([^"]+)"[^>]*type="([^"]+)"/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(block))) {
+      const href = m[1];
+      const type = m[2];
+      if (type.includes('epub')) formats['application/epub+zip'] = href;
+      else if (type.includes('text/plain')) formats['text/plain; charset=utf-8'] = href;
+      else if (type.includes('text/html')) formats['text/html; charset=utf-8'] = href;
+      else if (type.startsWith('image/')) formats['image/jpeg'] = href;
+    }
+    out.push({
+      id: Number(idm[1]),
+      title: decodeXml(tm[1]),
+      authors: am ? [{ name: decodeXml(am[1]) }] : [],
+      languages: lm ? [lm[1].trim()] : [],
+      subjects: [],
+      download_count: 0,
+      formats,
+    });
+  }
+  return out;
+}
+
 export async function pgOpds(id: string): Promise<PgBook | null> {
   const xml = await tget(`https://www.gutenberg.org/ebooks/${id}.opds`, 14000);
   if (!xml) return null;
-  const grab = (re: RegExp) => {
-    const m = xml.match(re);
-    return m ? m[1].replace(/&#x?[0-9a-f]+;/gi, '').trim() : undefined;
-  };
-  const title = grab(/<title>([^<]+)<\/title>/);
-  if (!title) return null;
-  const author = grab(/<name>([^<]+)<\/name>/);
-  const formats: Record<string, string> = {};
-  const re = /<link[^>]*href="([^"]+)"[^>]*type="([^"]+)"/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(xml))) {
-    const [, href, type] = m;
-    if (type.includes('epub')) formats['application/epub+zip'] = href;
-    else if (type.includes('text/plain')) formats['text/plain; charset=utf-8'] = href;
-    else if (type.includes('text/html')) formats['text/html; charset=utf-8'] = href;
-    else if (type.startsWith('image/')) formats['image/jpeg'] = href;
-  }
+  const entries = parseOpds(xml);
+  if (entries.length) return { ...entries[0], id: Number(id) };
+  const t = xml.match(/<title>([\s\S]*?)<\/title>/);
+  if (!t) return null;
+  const title = decodeXml(t[1]).replace(/\s+by\s+.+$/, '');
+  const a = xml.match(/<name>([\s\S]*?)<\/name>/);
   return {
     id: Number(id),
     title,
-    authors: author ? [{ name: author }] : [],
+    authors: a ? [{ name: decodeXml(a[1]) }] : [],
     languages: [],
     subjects: [],
     download_count: 0,
-    formats,
+    formats: { 'text/plain; charset=utf-8': `https://www.gutenberg.org/cache/epub/${id}/pg${id}.txt` },
   };
+}
+
+export async function searchPgOpds(q: string, page = 1): Promise<Book[]> {
+  const start = (page - 1) * 25 + 1;
+  const xml = await tget(
+    `https://www.gutenberg.org/ebooks/search.opds/?query=${encodeURIComponent(q)}&start_index=${start}`,
+    15000
+  );
+  if (!xml) return [];
+  return parseOpds(xml).map(pgBook);
 }
 
 /* ------------------------------ Internet Archive ---------------------------- */
