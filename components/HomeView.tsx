@@ -18,10 +18,15 @@ export default function HomeView() {
 
   useEffect(() => {
     setCont(allProgress().slice(0, 8));
-    fetch('/api/home')
-      .then((r) => r.json())
-      .then(setHome)
-      .catch(() => setHome({ trending: [], fresh: [], arabic: [], free: [], popular: [] }));
+    (async () => {
+      try {
+        const r = await fetch('/api/home');
+        if (!r.ok) throw new Error('bad');
+        setHome((await r.json()) as Home);
+      } catch {
+        setHome({ trending: [], fresh: [], arabic: [], free: [], popular: [] });
+      }
+    })();
   }, []);
 
   useEffect(() => {
