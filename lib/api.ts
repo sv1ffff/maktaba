@@ -552,6 +552,38 @@ export async function getHome(): Promise<Home> {
 
 /* ----------------------------------- text ---------------------------------- */
 
+
+/** Strip Gutenberg's transcription markup and reflow hard-wrapped lines into paragraphs. */
+function cleanGutenberg(raw: string): string {
+  let t = raw;
+  t = t.replace(/\[Illustration:[\s\S]{0,400}?\]/gi, ' ');
+  t = t.replace(/\[Illustration\]/gi, ' ');
+  t = t.replace(/\[_?\s*(Copyright|Transcriber|Produced by|E-?text|Note)[\s\S]{0,400}?\]/gi, ' ');
+  t = t.replace(/\[[_\s]*[^\]\n]{0,120}\]/g, (m) => (/_/.test(m) ? ' ' : m));
+  t = t.replace(/\^\{([^}]{0,40})\}/g, '$1');
+  t = t.replace(/_([^_\n]{1,120})_/g, '$1');
+  t = t.replace(/_{2,}/g, '');
+  t = t.replace(/^[ \t]*_[ \t]*/gm, '');
+  const blocks = t.split(/\n[ \t]*\n/);
+  const out: string[] = [];
+  for (const rawBlock of blocks) {
+    const lines = rawBlock.split('\n').map((l) => l.replace(/[ \t]+$/g, '')).filter((l) => l.trim().length);
+    if (!lines.length) continue;
+    if (lines.length === 1) {
+      out.push(lines[0].trim());
+      continue;
+    }
+    const verseLike =
+      lines.filter((l) => l.trim().length < 45 && !/[.!?…:”"’']$/.test(l.trim())).length / lines.length;
+    if (verseLike > 0.65) {
+      out.push(lines.map((l) => l.trim()).join('\n'));
+    } else {
+      out.push(lines.map((l) => l.trim()).join(' ').replace(/\s{2,}/g, ' '));
+    }
+  }
+  return out.join('\n\n');
+}
+
 export async function getGutenbergText(id: string) {
   const b = (await pgDetail(id)) ?? (await pgOpds(id));
   const f = b?.formats || {};
@@ -579,11 +611,13 @@ export async function getGutenbergText(id: string) {
     const start = raw.search(/\*\*\*\s*START OF (THE|THIS) PROJECT GUTENBERG/i);
     const end = raw.search(/\*\*\*\s*END OF (THE|THIS) PROJECT GUTENBERG/i);
     if (start > -1 && end > start) raw = raw.slice(raw.indexOf('\n', start) + 1, end);
-    const text = raw
-      .replace(/\r/g, '')
-      .replace(/[ \t]+\n/g, '\n')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
+    const text = cleanGutenberg(
+      raw
+        .replace(/\r/g, '')
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim()
+    );
     if (text.length < 400) continue;
     const truncated = text.length > 1_400_000;
     return {
