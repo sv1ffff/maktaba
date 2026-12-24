@@ -256,7 +256,7 @@ button, input { font: inherit; color: inherit; }
   backdrop-filter: blur(8px); border-bottom: 1px solid var(--r-line);
 }
 .reader-bar .rt { font-family: var(--serif); font-size: 16px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.reader-bar .rp { font-size: 11px; color: var(--ink-3); letter-spacing: 0.08em; }
+.reader-bar .rp { font-size: 11px; color: var(--ink-3); letter-spacing: 0.08em; direction: ltr; unicode-bidi: isolate; }
 .reader[data-theme='night'] .reader-bar .rp { color: #9a958a; }
 .icon-btn { border: 1px solid var(--r-line); background: transparent; color: inherit; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 2px; cursor: pointer; }
 .icon-btn:hover { border-color: var(--r-fg); }

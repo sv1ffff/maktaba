@@ -20,7 +20,19 @@ function paginate(text: string, size = 1900): string[] {
     }
   }
   if (buf.length) pages.push(buf.join('\n\n'));
-  return pages.length ? pages : [text];
+  if (!pages.length) return [text];
+  // Skip Gutenberg front matter (title page, publisher lines) so reading starts in the book.
+  let start = 0;
+  for (let i = 0; i < Math.min(pages.length - 1, 8); i++) {
+    const longest = pages[i]
+      .split(/\n{2,}/)
+      .reduce((m, par) => Math.max(m, par.replace(/\s+/g, ' ').length), 0);
+    if (longest > 420) {
+      start = i;
+      break;
+    }
+  }
+  return pages.slice(start);
 }
 
 export default function Reader({ id }: { id: string }) {
