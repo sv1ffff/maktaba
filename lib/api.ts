@@ -229,7 +229,39 @@ export async function searchPG(q: string, lang?: string, page = 1): Promise<Book
 }
 
 export async function pgDetail(id: string): Promise<PgBook | null> {
-  return jget<PgBook>(`${PG}/books/${id}`);
+  return jget<PgBook>(`${PG}/books/${id}`, 15000);
+}
+
+/** Gutenberg's own OPDS record — used when Gutendex is slow or down. */
+export async function pgOpds(id: string): Promise<PgBook | null> {
+  const xml = await tget(`https://www.gutenberg.org/ebooks/${id}.opds`, 14000);
+  if (!xml) return null;
+  const grab = (re: RegExp) => {
+    const m = xml.match(re);
+    return m ? m[1].replace(/&#x?[0-9a-f]+;/gi, '').trim() : undefined;
+  };
+  const title = grab(/<title>([^<]+)<\/title>/);
+  if (!title) return null;
+  const author = grab(/<name>([^<]+)<\/name>/);
+  const formats: Record<string, string> = {};
+  const re = /<link[^>]*href="([^"]+)"[^>]*type="([^"]+)"/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(xml))) {
+    const [, href, type] = m;
+    if (type.includes('epub')) formats['application/epub+zip'] = href;
+    else if (type.includes('text/plain')) formats['text/plain; charset=utf-8'] = href;
+    else if (type.includes('text/html')) formats['text/html; charset=utf-8'] = href;
+    else if (type.startsWith('image/')) formats['image/jpeg'] = href;
+  }
+  return {
+    id: Number(id),
+    title,
+    authors: author ? [{ name: author }] : [],
+    languages: [],
+    subjects: [],
+    download_count: 0,
+    formats,
+  };
 }
 
 /* ------------------------------ Internet Archive ---------------------------- */
@@ -402,7 +434,7 @@ export async function getBook(id: string): Promise<BookDetail | null> {
   }
 
   if (src === 'pg') {
-    const b = await pgDetail(key);
+    const b = (await pgDetail(key)) ?? (await pgOpds(key));
     if (!b) return null;
     const book = pgBook(b);
     const extra = await jget<{ summaries?: string[] }>(`${PG}/books/${key}`);
@@ -465,10 +497,14 @@ export async function getHome(): Promise<Home> {
 /* ----------------------------------- text ---------------------------------- */
 
 export async function getGutenbergText(id: string) {
-  const b = await pgDetail(id);
-  if (!b) return null;
-  const f = b.formats || {};
-  const urls = [f['text/plain; charset=utf-8'], f['text/plain'], f['text/html; charset=utf-8']].filter(Boolean);
+  const b = (await pgDetail(id)) ?? (await pgOpds(id));
+  const f = b?.formats || {};
+  const urls = [
+    f['text/plain; charset=utf-8'],
+    f['text/plain'],
+    f['text/html; charset=utf-8'],
+    `https://www.gutenberg.org/cache/epub/${id}/pg${id}.txt`,
+  ].filter(Boolean) as string[];
   for (const url of urls) {
     let raw = await tget(url, 20000);
     if (!raw) continue;
@@ -496,8 +532,8 @@ export async function getGutenbergText(id: string) {
     const truncated = text.length > 1_400_000;
     return {
       id: `pg:${id}`,
-      title: b.title,
-      authors: (b.authors ?? []).map((a) => a.name),
+      title: b?.title ?? `Gutenberg #${id}`,
+      authors: (b?.authors ?? []).map((a) => a.name),
       text: truncated ? text.slice(0, 1_400_000) : text,
       truncated,
     };
