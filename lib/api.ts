@@ -562,7 +562,16 @@ export async function getArchiveText(id: string) {
   if (!candidate) return null;
   const raw = await tget(`${IA}/download/${id}/${encodeURIComponent(candidate)}`, 25000);
   if (!raw || raw.length < 400) return null;
-  const text = raw.replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  let body = raw.replace(/\r/g, '');
+  const start = body.search(/\*\*\*\s*START OF (THE|THIS) PROJECT GUTENBERG/i);
+  const end = body.search(/\*\*\*\s*END OF (THE|THIS) PROJECT GUTENBERG/i);
+  if (start > -1) {
+    body = body.slice(body.indexOf('\n', start) + 1, end > start ? end : undefined);
+  } else if (/Project Gutenberg/i.test(body.slice(0, 2000))) {
+    const t = body.search(/\n\s*Title:/i);
+    if (t > -1) body = body.slice(t + 1);
+  }
+  const text = cleanGutenberg(body.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim());
   const m = meta?.metadata ?? {};
   return {
     id: `ia:${id}`,
