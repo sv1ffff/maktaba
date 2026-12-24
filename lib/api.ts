@@ -552,6 +552,27 @@ export async function getHome(): Promise<Home> {
 
 /* ----------------------------------- text ---------------------------------- */
 
+export async function getArchiveText(id: string) {
+  const meta = await jget<any>(`${IA}/metadata/${id}`, 12000);
+  const files: string[] = (meta?.files ?? []).map((f: any) => String(f?.name || ''));
+  const candidate =
+    files.find((f) => /_djvu\.txt$/i.test(f)) ||
+    files.find((f) => /(^|\/)${id}\.txt$/i.test(f)) ||
+    files.find((f) => /\.txt$/i.test(f));
+  if (!candidate) return null;
+  const raw = await tget(`${IA}/download/${id}/${encodeURIComponent(candidate)}`, 25000);
+  if (!raw || raw.length < 400) return null;
+  const text = raw.replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  const m = meta?.metadata ?? {};
+  return {
+    id: `ia:${id}`,
+    title: String(m.title || id),
+    authors: Array.isArray(m.creator) ? m.creator : m.creator ? [m.creator] : [],
+    text: text.length > 1_400_000 ? text.slice(0, 1_400_000) : text,
+    truncated: text.length > 1_400_000,
+  };
+}
+
 
 /** Strip Gutenberg's transcription markup and reflow hard-wrapped lines into paragraphs. */
 function cleanGutenberg(raw: string): string {
