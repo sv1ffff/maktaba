@@ -1,5 +1,5 @@
 import { searchAll } from '@/lib/api';
-import { cacheGet, cachePut } from '@/lib/db';
+import { cacheGet, cachePut, db } from '@/lib/db';
 
 export const runtime = 'edge';
 
@@ -14,7 +14,11 @@ export async function GET(req: Request) {
   const hit = await cacheGet<any>(key);
   if (hit) return Response.json(hit, { headers: { 'cache-control': 'public, max-age=300' } });
 
-  const data = await searchAll(q, lang || undefined, page);
+  let gbKey: string | undefined;
+  try {
+    gbKey = ((db() as any)?.env?.GB_KEY as string) || undefined;
+  } catch {}
+  const data = await searchAll(q, lang || undefined, page, gbKey);
   const payload = { ...data, q, lang, page };
   await cachePut(key, payload, page === 1 ? 21600 : 86400);
   return Response.json(payload, { headers: { 'cache-control': 'public, max-age=300' } });

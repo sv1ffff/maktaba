@@ -163,7 +163,7 @@ export function gbBook(it: GBItem): Book | null {
   };
 }
 
-export async function searchGB(q: string, lang?: string, page = 1): Promise<Book[]> {
+export async function searchGB(q: string, lang?: string, page = 1, key?: string): Promise<Book[]> {
   const p = new URLSearchParams({
     q,
     maxResults: '20',
@@ -172,7 +172,8 @@ export async function searchGB(q: string, lang?: string, page = 1): Promise<Book
     country: 'EG',
   });
   if (lang) p.set('langRestrict', lang);
-  const data = await jget<{ items?: GBItem[] }>(`${GB}?${p.toString()}`);
+  if (key) p.set('key', key);
+  const data = await jget<{ items?: GBItem[] }>(`${GB}?${p.toString()}`, 9000);
   return (data?.items ?? []).map(gbBook).filter(Boolean) as Book[];
 }
 
@@ -311,10 +312,10 @@ export function mergeBooks(lists: Book[][], max = 40): Book[] {
     .slice(0, max);
 }
 
-export async function searchAll(q: string, lang?: string, page = 1) {
+export async function searchAll(q: string, lang?: string, page = 1, gbKey?: string) {
   const [ol, gb, pg, ia] = await Promise.allSettled([
     searchOL(q, lang, page),
-    searchGB(q, lang, page),
+    searchGB(q, lang, page, gbKey),
     searchPG(q, lang, page),
     page === 1 ? searchIA(q, lang, page) : Promise.resolve([]),
   ]);
@@ -436,19 +437,27 @@ export async function getBook(id: string): Promise<BookDetail | null> {
 
 /* ----------------------------------- home ---------------------------------- */
 
+async function gutendexPopular(): Promise<PgBook[]> {
+  for (const qs of ['sort=popular', 'sort=descending', '']) {
+    const d = await jget<{ results?: PgBook[] }>(`${PG}/books${qs ? '?' + qs : ''}`, 14000);
+    if (d?.results?.length) return d.results;
+  }
+  return [];
+}
+
 export async function getHome(): Promise<Home> {
   const [trend, fresh, arabic, free] = await Promise.allSettled([
     jget<{ works?: OLDoc[] }>(`${OL}/trending/daily.json?limit=18`),
-    olList({ q: '*', sort: 'new' }, 18),
-    olList({ q: '*', language: 'ara', sort: 'new' }, 18),
-    jget<{ results?: PgBook[] }>(`${PG}/books?sort=popular&page=1`),
+    olList({ q: 'subject:fiction', sort: 'new' }, 18),
+    olList({ q: 'subject:"arabic literature"', sort: 'new' }, 18),
+    gutendexPopular(),
   ]);
   const t = trend.status === 'fulfilled' ? (trend.value?.works ?? []).map(olBook) : [];
   return {
     trending: t,
     fresh: fresh.status === 'fulfilled' ? fresh.value : [],
     arabic: arabic.status === 'fulfilled' ? arabic.value : [],
-    free: free.status === 'fulfilled' ? (free.value?.results ?? []).map(pgBook) : [],
+    free: free.status === 'fulfilled' ? (free.value ?? []).map(pgBook) : [],
     popular: [],
   };
 }
