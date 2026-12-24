@@ -26,6 +26,10 @@ Internet Archive; a page for every book; and a reader inside the site for public
 | Gutendex / Project Gutenberg | full public-domain texts (read in-site) |
 | Internet Archive | scanned public-domain books (embedded official reader) |
 
+Gutenberg is read through its own OPDS feeds (`/ebooks/{id}.opds`, `/ebooks/search.opds/`) whenever Gutendex is
+slow or down, so the source keeps working either way. Google Books is unkeyed by default; add a Pages
+environment variable `GB_KEY` with a Google Books API key to lift the shared-IP quota.
+
 **Maktaba hosts no book files.** Every download points at the source's own URL. Texts read inside the site
 are public domain and are fetched from the source at request time, then held only in the edge cache.
 No scraping of sites that disallow it; `robots.txt` and each source's terms are respected.
@@ -77,7 +81,10 @@ npm run deploy       # build + wrangler pages deploy
 npm run db:apply     # apply db/schema.sql to the remote D1 database
 ```
 
-Bindings (Pages project): D1 database `maktaba` as `DB`.
+Bindings (Pages project): D1 database `maktaba` as `DB`. Optional: `GB_KEY` for Google Books.
+
+Deploys run on Cloudflare Pages from `main` (build command `npx @cloudflare/next-on-pages@1`, output
+`.vercel/output/static`).
 
 ## Real test
 
