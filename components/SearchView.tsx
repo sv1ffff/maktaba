@@ -119,10 +119,8 @@ export default function SearchView({
                   </div>
                 </div>
                 <div className="row-actions">
-                  {b.read === 'text' ? (
+                  {b.read !== 'none' || b.embedUrl ? (
                     <Link className="btn btn-primary" href={`/read/${encodeURIComponent(b.id)}`}>{t('read')}</Link>
-                  ) : b.embedUrl ? (
-                    <Link className="btn" href={`/read/${encodeURIComponent(b.id)}`}>{t('preview')}</Link>
                   ) : (
                     <a className="btn" href={b.sourceUrl} target="_blank" rel="noopener">{t('source')}</a>
                   )}

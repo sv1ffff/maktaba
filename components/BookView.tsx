@@ -77,10 +77,8 @@ export default function BookView({ id }: { id: string }) {
             </p>
 
             <div className="actions">
-              {b.read === 'text' && readHref ? (
+              {readHref ? (
                 <Link className="btn btn-primary" href={readHref}>{t('read_now')}</Link>
-              ) : b.embedUrl && readHref ? (
-                <Link className="btn btn-primary" href={readHref}>{t('preview')}</Link>
               ) : null}
               {b.downloadUrl ? (
                 <a className="btn" href={b.downloadUrl} target="_blank" rel="noopener">{t('download')}</a>
