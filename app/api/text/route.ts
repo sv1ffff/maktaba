@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   if (!m) return Response.json({ error: 'bad id' }, { status: 400 });
 
   const cache = (globalThis as any).caches?.default;
-  const cacheKey = new Request(`https://maktaba.saiff.cyou/api/text?id=pg:${m[1]}`);
+  const cacheKey = new Request(`https://maktaba.saiff.cyou/api/text?id=pg:${m[1]}&v=2`);
   if (cache) {
     const hit = await cache.match(cacheKey);
     if (hit) return hit;
