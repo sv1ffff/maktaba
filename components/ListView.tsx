@@ -13,10 +13,15 @@ export default function ListView({ code }: { code: string }) {
   const [toast, setToast] = useState('');
 
   useEffect(() => {
-    fetch(`/api/lists?code=${encodeURIComponent(code)}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('x'))))
-      .then(setData)
-      .catch(() => setMissing(true));
+    (async () => {
+      try {
+        const r = await fetch(`/api/lists?code=${encodeURIComponent(code)}`);
+        if (!r.ok) throw new Error('bad');
+        setData(await r.json());
+      } catch {
+        setMissing(true);
+      }
+    })();
   }, [code]);
 
   return (

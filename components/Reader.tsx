@@ -36,28 +36,34 @@ export default function Reader({ id }: { id: string }) {
 
   useEffect(() => {
     setPrefs(readerPrefs());
-    fetch(`/api/book?id=${encodeURIComponent(id)}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('x'))))
-      .then((d: BookDetail) => {
+    (async () => {
+      try {
+        const r = await fetch(`/api/book?id=${encodeURIComponent(id)}`);
+        if (!r.ok) throw new Error('bad');
+        const d = (await r.json()) as BookDetail;
         setDetail(d);
         if (d.book.read === 'text' && d.book.id.startsWith('pg:')) {
-          fetch(`/api/text?id=${encodeURIComponent(d.book.id)}`)
-            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('x'))))
-            .then((tx: { text: string }) => {
+          {
+            const tr = await fetch(`/api/text?id=${encodeURIComponent(d.book.id)}`);
+            if (!tr.ok) { setState('none'); return; }
+            const tx = (await tr.json()) as { text: string };
+            {
               const p = paginate(tx.text);
               setPages(p);
               const saved = getProgress(d.book.id);
               setPage(saved && saved.total === p.length ? Math.min(saved.page - 1, p.length - 1) : 0);
               setState('ok');
-            })
-            .catch(() => setState('none'));
+            }
+          }
         } else if (d.book.embedUrl) {
           setState('ok');
         } else {
           setState('none');
         }
-      })
-      .catch(() => setState('err'));
+      } catch {
+        setState('err');
+      }
+    })();
   }, [id]);
 
   const total = pages.length;

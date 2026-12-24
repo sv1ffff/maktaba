@@ -15,10 +15,15 @@ export default function BookView({ id }: { id: string }) {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/book?id=${encodeURIComponent(id)}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('x'))))
-      .then((d: BookDetail) => setData(d))
-      .catch(() => setErr(true));
+    (async () => {
+      try {
+        const r = await fetch(`/api/book?id=${encodeURIComponent(id)}`);
+        if (!r.ok) throw new Error('bad');
+        setData((await r.json()) as BookDetail);
+      } catch {
+        setErr(true);
+      }
+    })();
   }, [id]);
 
   useEffect(() => {
