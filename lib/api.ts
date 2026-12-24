@@ -11,7 +11,6 @@ async function jget<T>(url: string, ms = 8000): Promise<T | null> {
     const res = await fetch(url, {
       headers: UA,
       signal: AbortSignal.timeout(ms),
-      // @ts-expect-error Cloudflare-specific cache hints
       cf: { cacheTtl: 3600, cacheEverything: true },
     });
     if (!res.ok) return null;
@@ -26,7 +25,6 @@ async function tget(url: string, ms = 12000): Promise<string | null> {
     const res = await fetch(url, {
       headers: UA,
       signal: AbortSignal.timeout(ms),
-      // @ts-expect-error Cloudflare-specific cache hints
       cf: { cacheTtl: 86400, cacheEverything: true },
     });
     if (!res.ok) return null;

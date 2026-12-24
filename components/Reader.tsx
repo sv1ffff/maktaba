@@ -110,7 +110,7 @@ export default function Reader({ id }: { id: string }) {
   const useEmbed = state === 'ok' && !total && embed;
 
   return (
-    <div className="reader" data-theme={prefs.theme} style={{ ['--r-size' as any]: `${prefs.size}px`, ['--r-leading' as any]: prefs.leading, ['--r-width' as any]: prefs.width }}>
+    <div className="reader" data-theme={prefs.theme} style={{ '--r-size': `${prefs.size}px`, '--r-leading': String(prefs.leading), '--r-width': String(prefs.width) } as React.CSSProperties}>
       <div className="reader-bar" ref={top}>
         <Link href={detail ? `/book/${encodeURIComponent(detail.book.id)}` : '/'} className="icon-btn" aria-label="back">↩</Link>
         <div className="rt">{detail?.book.title ?? '…'}</div>
