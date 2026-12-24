@@ -224,14 +224,15 @@ export function pgBook(b: PgBook): Book {
 export async function searchPG(q: string, lang?: string, page = 1): Promise<Book[]> {
   const p = new URLSearchParams({ search: q, page: String(page) });
   if (lang) p.set('languages', lang);
-  const data = await jget<{ results?: PgBook[] }>(`${PG}/books?${p.toString()}`, 9000);
-  const gut = (data?.results ?? []).map(pgBook);
-  if (gut.length) return gut;
   const opds = await searchPgOpds(q, page);
-  if (!lang) return opds;
-  const want = lang === 'ar' ? /^(ar|arabic)$/i : lang === 'en' ? /^(en|english)$/i : new RegExp(lang, 'i');
-  const filtered = opds.filter((b) => (b.languages ?? []).some((l) => want.test(l)));
-  return filtered.length ? filtered : opds;
+  if (opds.length) {
+    if (!lang) return opds;
+    const want = lang === 'ar' ? /^(ar|arabic)$/i : lang === 'en' ? /^(en|english)$/i : new RegExp(lang, 'i');
+    const filtered = opds.filter((b) => (b.languages ?? []).some((l) => want.test(l)));
+    return filtered.length ? filtered : opds;
+  }
+  const data = await jget<{ results?: PgBook[] }>(`${PG}/books?${p.toString()}`, 9000);
+  return (data?.results ?? []).map(pgBook);
 }
 
 export async function pgDetail(id: string): Promise<PgBook | null> {
@@ -493,7 +494,7 @@ export async function getBook(id: string): Promise<BookDetail | null> {
   }
 
   if (src === 'pg') {
-    const b = (await pgDetail(key)) ?? (await pgOpds(key));
+    const b = (await pgOpds(key)) ?? (await pgDetail(key));
     if (!b) return null;
     const book = pgBook(b);
     const extra = await jget<{ summaries?: string[] }>(`${PG}/books/${key}`);
@@ -623,7 +624,7 @@ function cleanGutenberg(raw: string): string {
 }
 
 export async function getGutenbergText(id: string) {
-  const b = (await pgDetail(id)) ?? (await pgOpds(id));
+  const b = (await pgOpds(id)) ?? (await pgDetail(id));
   const f = b?.formats || {};
   const urls = [
     f['text/plain; charset=utf-8'],
