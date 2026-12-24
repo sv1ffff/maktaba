@@ -49,10 +49,10 @@ export default function Reader({ id }: { id: string }) {
         if (!r.ok) throw new Error('bad');
         const d = (await r.json()) as BookDetail;
         setDetail(d);
-        if (d.book.read === 'text' && (d.book.id.startsWith('pg:') || d.book.id.startsWith('ia:'))) {
+        if (d.book.id.startsWith('pg:') || d.book.id.startsWith('ia:')) {
           {
             const tr = await fetch(`/api/text?id=${encodeURIComponent(d.book.id)}`);
-            if (!tr.ok) { setState('none'); return; }
+            if (!tr.ok) { setState(d.book.embedUrl ? 'ok' : 'none'); return; }
             const tx = (await tr.json()) as { text: string };
             {
               const p = paginate(tx.text);
