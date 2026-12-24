@@ -616,7 +616,10 @@ function cleanGutenberg(raw: string): string {
       out.push(lines.map((l) => l.trim()).join(' ').replace(/\s{2,}/g, ' '));
     }
   }
-  return out.join('\n\n');
+  const boiler = /^(Note:|The Project Gutenberg eBook|This eBook is for the use|Title:|Author:|Release Date:|Language:|Credits:|Character set encoding:|Produced by|E-?text prepared|Transcriber|Updated editions|HTML version)/i;
+  let first = 0;
+  while (first < Math.min(out.length, 12) && boiler.test(out[first].trim())) first++;
+  return out.slice(first).join('\n\n');
 }
 
 export async function getGutenbergText(id: string) {
