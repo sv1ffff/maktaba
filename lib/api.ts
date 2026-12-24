@@ -294,7 +294,10 @@ export async function pgOpds(id: string): Promise<PgBook | null> {
   const xml = await tget(`https://www.gutenberg.org/ebooks/${id}.opds`, 14000);
   if (!xml) return null;
   const entries = parseOpds(xml);
-  if (entries.length) return { ...entries[0], id: Number(id) };
+  if (entries.length) {
+    const exact = entries.find((e) => e.id === Number(id)) ?? entries[0];
+    return { ...exact, id: Number(id) };
+  }
   const t = xml.match(/<title>([\s\S]*?)<\/title>/);
   if (!t) return null;
   const title = decodeXml(t[1]).replace(/\s+by\s+.+$/, '');
