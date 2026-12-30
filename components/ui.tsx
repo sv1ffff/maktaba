@@ -98,7 +98,7 @@ export function Footer() {
       </div>
       <div className="wrap footer-bot">
         <span>© 2026 Maktaba · {t('footer_note')}</span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <span dir="ltr" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           Developed by <a href="https://saiff.cyou" target="_blank" rel="noopener noreferrer">Saif Fikry</a>
           <span aria-hidden>·</span>
           Powered by{' '}
