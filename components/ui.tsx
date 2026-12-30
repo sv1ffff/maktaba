@@ -98,7 +98,15 @@ export function Footer() {
       </div>
       <div className="wrap footer-bot">
         <span>© 2026 Maktaba · {t('footer_note')}</span>
-        <span>Built by Saif Fikry</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          Developed by <a href="https://saiff.cyou" target="_blank" rel="noopener noreferrer">Saif Fikry</a>
+          <span aria-hidden>·</span>
+          Powered by{' '}
+          <a href="https://instagram.com/ostrevon" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/ostrevon-wordmark-dark.svg" alt="Ostrevon" width="70" height="12" style={{ height: 12, width: 'auto', display: 'block', opacity: 0.75 }} loading="lazy" decoding="async" />
+          </a>
+        </span>
       </div>
     </footer>
   );
